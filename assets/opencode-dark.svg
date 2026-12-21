@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+  <!-- OpenCode logomark geometry -->
+  <path fill="#e4e8f1" fill-opacity="0.45" d="M16 10v8H8v-8h8Z"/>
+  <path fill="#e4e8f1" fill-rule="evenodd" clip-rule="evenodd" d="M20 22H4V2h16v20ZM16 6H8v12h8V6Z"/>
+</svg>

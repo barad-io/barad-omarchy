@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-label="Barad icon">
+  <defs>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f0ea"/>
+      <stop offset="1" stop-color="#dfdcd3"/>
+    </linearGradient>
+    <linearGradient id="anodized" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#35363d"/>
+      <stop offset="1" stop-color="#1a1b20"/>
+    </linearGradient>
+    <radialGradient id="led-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff6b47" stop-opacity="0.80"/>
+      <stop offset="0.55" stop-color="#ff5d38" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#ff5d38" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Upper ceramic slab with true rounded top corners (no clipPath so Qt SVG renders crisply) -->
+  <path fill="url(#ceramic)" d="M180,0 H820 A180,180 0 0 1 1000,180 V446 H0 V180 A180,180 0 0 1 180,0 Z"/>
+  <!-- Hairline precision seam -->
+  <rect x="0" y="444" width="1000" height="16" fill="#101014"/>
+  <!-- Lower anodized housing with true rounded bottom corners -->
+  <path fill="url(#anodized)" d="M0,458 H1000 V820 A180,180 0 0 1 820,1000 H180 A180,180 0 0 1 0,820 Z"/>
+  <!-- Signature bottom-right vermilion hardware LED -->
+  <circle cx="842" cy="836" r="110" fill="url(#led-glow)"/>
+  <circle cx="842" cy="836" r="52" fill="#ff5d38"/>
+  <circle cx="842" cy="836" r="22" fill="#ffd29d" fill-opacity="0.68"/>
+  <!-- Subtle machined perimeter chamfer -->
+  <rect x="10" y="10" width="980" height="980" rx="170" ry="170" fill="none" stroke="#161513" stroke-opacity="0.18" stroke-width="20"/>
+</svg>
