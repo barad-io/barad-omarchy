@@ -94,19 +94,32 @@ Item {
     billingProc.running = true
   }
 
-  function launchTerminal(title, argv) {
-    const cmd = [omarchyBin("omarchy-launch-tui"), "--app-id=io.barad.omarchy", "--title=" + title].concat(argv)
+  function sessionAppId(kind, sessionId) {
+    let clean = String(sessionId || "").replace(/[^A-Za-z0-9_-]/g, "")
+    if (!clean || !/^[A-Za-z]/.test(clean)) clean = "s-" + clean
+    return kind === "tui"
+      ? ("io.barad.omarchy." + clean)
+      : ("io.barad.omarchy." + kind + "." + clean)
+  }
+
+  function launchTerminal(title, argv, appId) {
+    const cmd = [omarchyBin("omarchy-launch-tui"), "--app-id=" + (appId || "io.barad.omarchy"), "--title=" + title].concat(argv)
+    Quickshell.execDetached(cmd)
+  }
+
+  function launchOrFocusTerminal(appId, title, argv) {
+    const cmd = [omarchyBin("omarchy-launch-or-focus-tui"), "--app-id=" + appId, "--title=" + title].concat(argv)
     Quickshell.execDetached(cmd)
   }
 
   function attachSession(session) {
     if (!session || !session.id) return
-    launchTerminal("Barad · " + session.title, [baradCmd, session.id])
+    launchOrFocusTerminal(sessionAppId("tui", session.id), "Barad · " + session.title, [baradCmd, session.id])
   }
 
   function openShell(session) {
     if (!session || !session.id) return
-    launchTerminal("Shell · " + session.title, [baradCmd, "shell", session.id])
+    launchOrFocusTerminal(sessionAppId("shell", session.id), "Shell · " + session.title, [baradCmd, "shell", session.id])
   }
 
   function openTunnel(session, portSpec) {
@@ -114,22 +127,22 @@ Item {
     const check = Model.validatePortSpec(portSpec)
     if (!check.ok) return check
     const argv = [baradCmd, "tunnel", session.id].concat(check.ports)
-    launchTerminal("Tunnel · " + session.title + " (" + check.ports.join(" ") + ")", argv)
+    launchTerminal("Tunnel · " + session.title + " (" + check.ports.join(" ") + ")", argv, sessionAppId("tunnel", session.id))
     flashAction("Forwarding " + check.ports.join(", ") + " for " + session.title)
     return { ok: true }
   }
 
   function newSession() {
-    launchTerminal("Barad", [baradCmd])
+    launchTerminal("Barad", [baradCmd], "io.barad.omarchy")
   }
 
   function login() {
-    launchTerminal("Barad Login", [baradCmd, "login"])
+    launchOrFocusTerminal("io.barad.omarchy.login", "Barad Login", [baradCmd, "login"])
     flashAction("Approve sign-in in your browser, then refresh")
   }
 
   function installViaAur() {
-    launchTerminal("Install Barad CLI", ["yay", "-S", "barad-bin"])
+    launchOrFocusTerminal("io.barad.omarchy.install", "Install Barad CLI", ["yay", "-S", "barad-bin"])
     flashAction("Installing barad-bin via AUR in terminal…")
   }
 
@@ -176,7 +189,7 @@ Item {
     argv.push(alert.title, alert.body)
     if (alert.id) {
       const winTitle = "Barad · " + (alert.sessionTitle || alert.id)
-      argv.push("--exec", omarchyBin("omarchy-launch-tui"), "--app-id=io.barad.omarchy", "--title=" + winTitle, baradCmd, alert.id)
+      argv.push("--exec", omarchyBin("omarchy-launch-or-focus-tui"), "--app-id=" + sessionAppId("tui", alert.id), "--title=" + winTitle, baradCmd, alert.id)
     }
     Quickshell.execDetached(argv)
   }
