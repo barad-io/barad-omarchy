@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "author": "Barad",
   "license": "MIT",
-  "description": "Monitor and drive Barad cloud coding-agent sessions from the Omarchy bar: live status, quick TUI/shell/tunnel launch, wake/stop, and desktop alerts.",
+  "description": "Monitor and drive Barad cloud coding agents, remote workspaces, and persistent VM sandboxes (Claude, Codex, OpenCode, Grok, Antigravity, Copilot, Muse) from the Omarchy bar — live status, terminal attach, VM shells, port tunnels, and alerts.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "Barad",
-    "description": "Monitor cloud coding-agent sessions, attach in your terminal, open shells, forward dev ports, wake/stop VMs, and view credits.",
+    "description": "Monitor Barad cloud coding agents, remote workspaces, and persistent VM sandboxes — attach in your terminal, open VM shells, forward dev ports, wake/stop VMs, and view credits.",
     "category": "Developer Tools",
     "allowMultiple": false,
     "defaultSection": "right",
