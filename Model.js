@@ -74,14 +74,32 @@ function toBool(v, fallback) {
 
 function stateRank(state) {
   switch (state) {
-  case "running": return 0
-  case "sign-in": return 1
-  case "waking": return 2
-  case "error": return 3
+  case "sign-in": return 0
+  case "error": return 1
+  case "running": return 2
+  case "waking": return 3
   case "idle": return 4
   case "saving": return 5
   default: return 6
   }
+}
+
+function sessionGroup(state, unread) {
+  if (state === "sign-in" || state === "error" || unread) return "needs-you"
+  if (state === "running" || state === "waking") return "running"
+  return "resting"
+}
+
+function groupRank(group) {
+  if (group === "needs-you") return 0
+  if (group === "running") return 1
+  return 2
+}
+
+function groupLabel(group) {
+  if (group === "needs-you") return "NEEDS YOU"
+  if (group === "running") return "RUNNING"
+  return "RESTING"
 }
 
 function parseTimestampMs(iso) {
@@ -141,15 +159,19 @@ function applyReviewed(sessions, reviewedMap) {
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i]
     var unread = isSessionUnread(s, reviewedMap)
-    out.push(Object.assign({}, s, { unread: unread }))
+    var grp = sessionGroup(s.state, unread)
+    out.push(Object.assign({}, s, {
+      unread: unread,
+      group: grp,
+      groupLabel: groupLabel(grp)
+    }))
   }
   out.sort(function(a, b) {
+    var ga = groupRank(a.group)
+    var gb = groupRank(b.group)
+    if (ga !== gb) return ga - gb
     var ra = stateRank(a.state)
     var rb = stateRank(b.state)
-    // Keep active group strictly ahead of resting workspaces, and bubble unread
-    // resting sessions to the top of WORKSPACES just like barad-cli.
-    if (a.isActiveGroup !== b.isActiveGroup) return a.isActiveGroup ? -1 : 1
-    if (!a.isActiveGroup && a.unread !== b.unread) return a.unread ? -1 : 1
     if (ra !== rb) return ra - rb
     if (a.updatedMs !== b.updatedMs) return b.updatedMs - a.updatedMs
     return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)
@@ -218,7 +240,8 @@ function parseSessionsPayload(raw, reviewedMap) {
       spec: spec,
       state: state,
       stateLabel: state,
-      isActiveGroup: state === "running" || state === "sign-in" || state === "waking" || state === "error",
+      group: sessionGroup(state, false),
+      groupLabel: groupLabel(sessionGroup(state, false)),
       machineStatus: String(s.machine_status || "dehydrated"),
       currentTurnId: String(s.current_turn_id || ""),
       latestTurnId: String(s.latest_terminal_turn_id || ""),

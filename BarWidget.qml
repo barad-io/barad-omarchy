@@ -43,15 +43,14 @@ Panel {
   readonly property bool showCountSetting: Model.toBool(setting("showCount", true), true)
 
   readonly property var filteredSessions: Model.filterSessions(svc.sessions, filterQuery)
-  readonly property int activeGroupCount: {
-    let n = 0
+  readonly property var groupCounts: {
+    const counts = { "needs-you": 0, "running": 0, "resting": 0 }
     for (let i = 0; i < filteredSessions.length; i++) {
-      if (filteredSessions[i].isActiveGroup) n++
+      const g = filteredSessions[i].group || "resting"
+      counts[g] = (counts[g] || 0) + 1
     }
-    return n
+    return counts
   }
-  readonly property int idleGroupCount: Math.max(0, filteredSessions.length - activeGroupCount)
-  readonly property bool splitGroups: filterQuery === "" && activeGroupCount > 0 && idleGroupCount > 0
 
   readonly property string barLabelText: (!vertical && showCountSetting && svc.installed && svc.authenticated)
     ? svc.summary.badgeLabel
@@ -643,6 +642,7 @@ Panel {
           spacing: Commons.Style.space(6)
 
           RowLayout {
+            visible: root.filterQuery !== "" || root.filteredSessions.length === 0
             width: parent.width
             spacing: Commons.Style.space(8)
 
@@ -650,15 +650,13 @@ Panel {
               Layout.fillWidth: true
               text: root.filterQuery !== ""
                 ? ("MATCHING (" + root.filteredSessions.length + ")")
-                : (root.activeGroupCount > 0
-                  ? ("ACTIVE (" + root.activeGroupCount + ")")
-                  : ("WORKSPACES (" + svc.sessions.length + ")"))
+                : "SESSIONS (0)"
               foreground: root.foreground
               fontFamily: root.fontFamily
             }
 
             MarkReadLink {
-              visible: svc.summary.hasUnread && !root.splitGroups
+              visible: root.filterQuery !== "" && svc.summary.hasUnread
             }
           }
 
@@ -704,7 +702,11 @@ Panel {
                   width: sessionColumn.width
                   session: modelData
                   rowIndex: index
-                  showIdleDivider: root.splitGroups && index === root.activeGroupCount
+                  sectionTitle: root.filterQuery === "" && (index === 0 || root.filteredSessions[index - 1].group !== modelData.group)
+                    ? (modelData.groupLabel + " (" + (root.groupCounts[modelData.group] || 0) + ")")
+                    : ""
+                  showSectionDivider: sectionTitle !== "" && index > 0
+                  showMarkRead: sectionTitle !== "" && modelData.group === "needs-you" && svc.summary.hasUnread
                   onTunnelDismissed: keyCatcher.forceActiveFocus()
                 }
               }
@@ -909,7 +911,9 @@ Panel {
     id: rowWrap
     property var session: null
     property int rowIndex: 0
-    property bool showIdleDivider: false
+    property string sectionTitle: ""
+    property bool showSectionDivider: false
+    property bool showMarkRead: false
     signal tunnelDismissed()
 
     readonly property bool isSelected: root.cursorActive && root.selectedIndex === rowIndex
@@ -925,15 +929,16 @@ Panel {
 
     spacing: Commons.Style.space(4)
 
-    // Subtle section transition between active cloud agents and resting workspaces.
+    // Canonical group header (NEEDS YOU / RUNNING / RESTING), matching Web & CLI.
     Column {
-      visible: rowWrap.showIdleDivider
+      visible: rowWrap.sectionTitle !== ""
       width: parent.width
-      topPadding: Commons.Style.space(6)
+      topPadding: rowWrap.showSectionDivider ? Commons.Style.space(6) : 0
       bottomPadding: Commons.Style.space(2)
       spacing: Commons.Style.space(6)
 
       PanelSeparator {
+        visible: rowWrap.showSectionDivider
         foreground: root.foreground
         strength: 0.08
       }
@@ -944,13 +949,13 @@ Panel {
 
         PanelSectionHeader {
           Layout.fillWidth: true
-          text: "WORKSPACES (" + root.idleGroupCount + ")"
+          text: rowWrap.sectionTitle
           foreground: root.foreground
           fontFamily: root.fontFamily
         }
 
         MarkReadLink {
-          visible: svc.summary.hasUnread
+          visible: rowWrap.showMarkRead
         }
       }
     }
