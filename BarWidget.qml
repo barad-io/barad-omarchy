@@ -428,7 +428,7 @@ Panel {
 
             BorderSurface {
               width: parent.width
-              implicitHeight: installCmdText.implicitHeight + Commons.Style.space(14)
+              implicitHeight: installCmdText.implicitHeight + Commons.Style.space(16)
               color: Qt.alpha(root.foreground, 0.05)
               borderSpec: Commons.Border.flat(Qt.alpha(root.foreground, 0.10), 1)
               radius: Commons.Style.cornerRadius
@@ -440,11 +440,11 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Commons.Style.space(8)
                 textFormat: Text.PlainText
-                text: "yay -S barad-bin"
+                text: svc.installCommand
                 color: root.dim
                 font.family: root.fontFamily
-                font.pixelSize: Commons.Style.font.bodySmall
-                elide: Text.ElideRight
+                font.pixelSize: Commons.Style.font.caption
+                wrapMode: Text.WrapAnywhere
               }
             }
 
@@ -452,13 +452,10 @@ Panel {
               spacing: Commons.Style.space(8)
 
               ChipButton {
-                label: "Install via AUR"
-                leadingIcon: "󰏔"
+                label: "Copy command"
+                leadingIcon: "󰆏"
                 leadingColor: root.accent
-                onClicked: {
-                  svc.installViaAur()
-                  root.close()
-                }
+                onClicked: svc.copyInstallCommand()
               }
 
               ChipButton {
@@ -468,6 +465,12 @@ Panel {
                   Qt.openUrlExternally("https://github.com/barad-io/barad/releases/latest")
                   root.close()
                 }
+              }
+
+              ChipButton {
+                label: "Refresh"
+                leadingIcon: "󰑓"
+                onClicked: svc.refresh(true)
               }
             }
           }
@@ -702,11 +705,11 @@ Panel {
                   width: sessionColumn.width
                   session: modelData
                   rowIndex: index
-                  sectionTitle: root.filterQuery === "" && (index === 0 || root.filteredSessions[index - 1].group !== modelData.group)
+                  sectionTitle: root.filterQuery === "" && modelData && (index === 0 || !root.filteredSessions[index - 1] || root.filteredSessions[index - 1].group !== modelData.group)
                     ? (modelData.groupLabel + " (" + (root.groupCounts[modelData.group] || 0) + ")")
                     : ""
                   showSectionDivider: sectionTitle !== "" && index > 0
-                  showMarkRead: sectionTitle !== "" && modelData.group === "needs-you" && svc.summary.hasUnread
+                  showMarkRead: sectionTitle !== "" && !!modelData && modelData.group === "needs-you" && svc.summary.hasUnread
                   onTunnelDismissed: keyCatcher.forceActiveFocus()
                 }
               }

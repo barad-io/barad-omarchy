@@ -35,6 +35,7 @@ Item {
   readonly property bool notifyOnComplete: Model.toBool(setting("notifyOnComplete", true), true)
   readonly property string configuredBinary: String(setting("baradBinary", "") || "").trim()
   readonly property string baradCmd: configuredBinary !== "" ? configuredBinary : "barad"
+  readonly property string installCommand: "curl -fsSL https://github.com/barad-io/barad/releases/latest/download/install.sh | sh"
   readonly property string webBaseUrl: normalizeBaseUrl(setting("webBaseUrl", "https://app.barad.io"))
   readonly property bool busy: sessionsProc.running || controlProc.running
 
@@ -141,9 +142,9 @@ Item {
     flashAction("Approve sign-in in your browser, then refresh")
   }
 
-  function installViaAur() {
-    launchOrFocusTerminal("TUI.barad.install", "Install Barad CLI", ["yay", "-S", "barad-bin"])
-    flashAction("Installing barad-bin via AUR in terminal…")
+  function copyInstallCommand() {
+    Quickshell.execDetached(["wl-copy", "--", installCommand])
+    flashAction("Copied install command — run it in a terminal, then refresh")
   }
 
   function openWeb(session) {

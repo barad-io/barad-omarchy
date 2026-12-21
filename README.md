@@ -5,7 +5,7 @@ Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions dir
 ## Features
 
 - **Live bar indicator** — Crisp vector Barad monolith mark that adapts to dark, light, vertical, and transparent bars, with an active count badge when agents are running or waiting for sign-in.
-- **Native themed popup panel** — Lists sessions sorted by live activity (`RUNNING`, `SIGN-IN`, `WAKING`, `ERROR`, `UNREAD`, `IDLE`, `SAVING`, `ASLEEP`) with real harness marks, project, model, context usage, and credits balance.
+- **Native themed popup panel** — Groups sessions into `NEEDS YOU`, `RUNNING`, and `RESTING` (`SIGN-IN`, `ERROR`, `UNREAD`, `RUNNING`, `WAKING`, `IDLE`, `SAVING`, `ASLEEP`) with real harness marks, project, model, context usage, and credits balance.
 - **One-click / keyboard actions** — Attach to any session's TUI (`barad <id>`), open an interactive VM shell (`barad shell`), forward dev-server ports (`barad tunnel`), wake or stop workspace VMs, or jump to the web app.
 - **Native desktop notifications** — Optional clickable Omarchy notifications (`omarchy-notification-send`) when a cloud agent finishes a turn or blocks on harness authentication — clicking the toast attaches straight to the session.
 - **Zero stored secrets** — Delegates all authentication and API calls to the signed-in `barad` CLI.
@@ -13,14 +13,16 @@ Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions dir
 ## Dependencies
 
 - **Omarchy 4.5 / 4.6+** (`omarchy-shell` / Quickshell)
-- **[Barad CLI](https://github.com/barad-io/barad)** (`barad` in `PATH`)
-  - Arch / Omarchy (AUR): `yay -S barad-bin` (or `omarchy-pkg-aur-add barad-bin`)
-  - Signed binaries: [GitHub Releases](https://github.com/barad-io/barad/releases/latest)
-  - Or via Go: `go install github.com/barad-io/barad/cmd/barad@latest`
-  - Sign in once with `barad login`
-- Native Omarchy notifications (`omarchy-notification-send`, preinstalled on Omarchy) for turn-completion alerts.
+- **[Barad CLI](https://github.com/barad-io/barad)** (`barad` in `PATH`, installed in user space at `~/.local/bin/barad`)
+  - Signed installer (verifies `SHA256SUMS` + Sigstore build provenance):
+    ```bash
+    curl -fsSL https://github.com/barad-io/barad/releases/latest/download/install.sh | sh
+    ```
+  - Direct binaries & source build instructions: [GitHub Releases](https://github.com/barad-io/barad/releases/latest)
+  - Sign in once with `barad login` (and keep up to date with `barad update`)
+- Native Omarchy notifications (`omarchy-notification-send`) and Wayland clipboard (`wl-copy`), both preinstalled on Omarchy.
 
-No `sudo` or `pkexec` is required.
+Runs entirely in user space — no elevated privileges required.
 
 ## Install
 
