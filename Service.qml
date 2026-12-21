@@ -98,12 +98,12 @@ Item {
     let clean = String(sessionId || "").replace(/[^A-Za-z0-9_-]/g, "")
     if (!clean || !/^[A-Za-z]/.test(clean)) clean = "s-" + clean
     return kind === "tui"
-      ? ("io.barad.omarchy." + clean)
-      : ("io.barad.omarchy." + kind + "." + clean)
+      ? ("TUI.barad." + clean)
+      : ("TUI.barad." + kind + "." + clean)
   }
 
   function launchTerminal(title, argv, appId) {
-    const cmd = [omarchyBin("omarchy-launch-tui"), "--app-id=" + (appId || "io.barad.omarchy"), "--title=" + title].concat(argv)
+    const cmd = [omarchyBin("omarchy-launch-tui"), "--app-id=" + (appId || "TUI.barad"), "--title=" + title].concat(argv)
     Quickshell.execDetached(cmd)
   }
 
@@ -133,16 +133,16 @@ Item {
   }
 
   function newSession() {
-    launchTerminal("Barad", [baradCmd], "io.barad.omarchy")
+    launchTerminal("Barad", [baradCmd], "TUI.barad")
   }
 
   function login() {
-    launchOrFocusTerminal("io.barad.omarchy.login", "Barad Login", [baradCmd, "login"])
+    launchOrFocusTerminal("TUI.barad.login", "Barad Login", [baradCmd, "login"])
     flashAction("Approve sign-in in your browser, then refresh")
   }
 
   function installViaAur() {
-    launchOrFocusTerminal("io.barad.omarchy.install", "Install Barad CLI", ["yay", "-S", "barad-bin"])
+    launchOrFocusTerminal("TUI.barad.install", "Install Barad CLI", ["yay", "-S", "barad-bin"])
     flashAction("Installing barad-bin via AUR in terminal…")
   }
 
