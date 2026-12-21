@@ -30,9 +30,13 @@ omarchy plugin add https://github.com/barad-io/barad-omarchy --enable
 
 ## Usage
 
-- **Left-click** bar icon (or run `omarchy-shell shell toggle io.barad.omarchy`) to toggle the panel.
+- **Left-click** bar icon (or press `SUPER + CTRL + 1..9` for its right-section slot) to toggle the panel.
 - **Right-click** bar icon to force-refresh sessions and credits.
 - **Middle-click** bar icon to open `barad` in your terminal.
+- **Optional dedicated hotkey** in `~/.config/hypr/bindings.lua`:
+  ```lua
+  o.bind("SUPER + ALT + B", "Barad", { panel = "io.barad.omarchy" })
+  ```
 
 ### Keyboard shortcuts inside the panel
 

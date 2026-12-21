@@ -135,7 +135,7 @@ Item {
 
   function openWeb(session) {
     const url = (session && session.id)
-      ? (webBaseUrl + "/sessions/" + encodeURIComponent(session.id))
+      ? (webBaseUrl + "/?session=" + encodeURIComponent(session.id))
       : webBaseUrl
     Qt.openUrlExternally(url)
   }
