@@ -35,7 +35,7 @@ omarchy plugin add https://github.com/barad-io/barad-omarchy --enable
 - **Middle-click** bar icon to open `barad` in your terminal.
 - **Optional dedicated hotkey** in `~/.config/hypr/bindings.lua`:
   ```lua
-  o.bind("SUPER + ALT + B", "Barad", { panel = "io.barad.omarchy" })
+  o.bind("SUPER + B", "Barad", { panel = "io.barad.omarchy" })
   ```
 
 ### Keyboard shortcuts inside the panel
