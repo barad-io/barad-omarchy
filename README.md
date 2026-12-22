@@ -2,6 +2,8 @@
 
 Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions directly from the Omarchy bar (Omarchy 4.5 / 4.6+).
 
+![Barad for Omarchy demo](preview.gif)
+
 ## Features
 
 - **Live bar indicator** — Crisp vector Barad monolith mark that adapts to dark, light, vertical, and transparent bars, with an active count badge when agents are running or waiting for sign-in.
