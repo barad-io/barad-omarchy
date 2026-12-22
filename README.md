@@ -1,6 +1,6 @@
 # Barad for Omarchy
 
-Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions directly from the Omarchy bar (Omarchy 4.5 / 4.6+).
+Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions directly from the Omarchy bar (Omarchy 4.5 / 4.6+) — persistent cloud Linux VMs (4 vCPU, 8 GiB RAM, 160 GiB disk, <5s wake, $0/hr while asleep) running unmodified Claude Code, Codex, Antigravity, Grok, GitHub Copilot, OpenCode, and Muse Code. New accounts include $10 in early-adopter credits at [barad.io](https://barad.io).
 
 ![Barad for Omarchy demo](preview.gif)
 
@@ -15,7 +15,7 @@ Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions dir
 ## Dependencies
 
 - **Omarchy 4.5 / 4.6+** (`omarchy-shell` / Quickshell)
-- **[Barad CLI](https://github.com/barad-io/barad)** (`barad` in `PATH`, installed in user space at `~/.local/bin/barad`)
+- **[Barad CLI](https://github.com/barad-io/barad)** (`>= v0.8.45`, `barad` in `PATH`, installed in user space at `~/.local/bin/barad`)
   - Signed installer (verifies `SHA256SUMS` + Sigstore build provenance):
     ```bash
     curl -fsSL https://github.com/barad-io/barad/releases/latest/download/install.sh | sh
@@ -52,6 +52,7 @@ omarchy plugin add https://github.com/barad-io/barad-omarchy --enable
 | `t` | Forward loopback port(s) locally (`barad tunnel <session> <port>`) |
 | `w` | Open selected session in the web app |
 | `n` | Open Barad picker / start a new session |
+| `l` | Sign in to Barad (`barad login`) |
 | `m` | Mark all unread sessions read (`barad sessions read --all`) |
 | `/` | Filter sessions by title, project, harness, model, or state |
 | `r` | Refresh now |
@@ -76,4 +77,4 @@ omarchy plugin remove io.barad.omarchy
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
