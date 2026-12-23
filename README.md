@@ -15,9 +15,9 @@ Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions dir
 ## Dependencies
 
 - **Omarchy 4.5 / 4.6+** (`omarchy-shell` / Quickshell)
-- **[Barad CLI](https://github.com/barad-io/barad)** (`>= v0.8.45`, `barad` in `PATH`, installed in user space at `~/.local/bin/barad`)
-  - Download a pinned Linux release binary and `SHA256SUMS` from [GitHub Releases](https://github.com/barad-io/barad/releases), verify the checksum (or `gh attestation verify`), and install it to `~/.local/bin/barad` — or build from source (`go build ./cmd/barad`).
-  - Sign in once with `barad login` (and keep up to date with `barad update`, which verifies Ed25519-signed checksums).
+- **[Barad CLI](https://barad.io/#cli)** (`>= v0.8.45`, `barad` in `PATH`)
+  - Install from [barad.io/#cli](https://barad.io/#cli) (or build from source / download verified binaries at [barad-io/barad](https://github.com/barad-io/barad)).
+  - Sign in once with `barad login` (and keep up to date with `barad update`).
 - Native Omarchy notifications (`omarchy-notification-send`), preinstalled on Omarchy.
 
 Runs entirely in user space — no elevated privileges required.

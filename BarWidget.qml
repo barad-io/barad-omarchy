@@ -429,7 +429,7 @@ Panel {
             Text {
               width: parent.width
               textFormat: Text.PlainText
-              text: "Download a Linux release binary from GitHub Releases, verify SHA256SUMS or build provenance (gh attestation verify), and install it to ~/.local/bin/barad — or build from source. Then run barad login and click Refresh."
+              text: "Follow the install guide at barad.io/#cli, sign in with barad login, then click Refresh."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Commons.Style.font.bodySmall
@@ -440,11 +440,10 @@ Panel {
               spacing: Commons.Style.space(8)
 
               ChipButton {
-                label: "GitHub Releases"
-                leadingIcon: "󰏌"
-                leadingColor: root.accent
+                label: "Install Barad CLI"
+                trailingIcon: "󰏌"
                 onClicked: {
-                  Qt.openUrlExternally(svc.releasesUrl)
+                  Qt.openUrlExternally(svc.cliDocsUrl)
                   root.close()
                 }
               }
