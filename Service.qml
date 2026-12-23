@@ -35,7 +35,7 @@ Item {
   readonly property bool notifyOnComplete: Model.toBool(setting("notifyOnComplete", true), true)
   readonly property string configuredBinary: String(setting("baradBinary", "") || "").trim()
   readonly property string baradCmd: configuredBinary !== "" ? configuredBinary : "barad"
-  readonly property string cliDocsUrl: "https://barad.io/#cli"
+  readonly property string installGuideUrl: "https://github.com/barad-io/barad-omarchy#dependencies"
   readonly property string webBaseUrl: normalizeBaseUrl(setting("webBaseUrl", "https://app.barad.io"))
   readonly property bool busy: sessionsProc.running || controlProc.running
 

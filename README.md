@@ -15,9 +15,25 @@ Monitor and drive your [Barad](https://barad.io) cloud coding-agent sessions dir
 ## Dependencies
 
 - **Omarchy 4.5 / 4.6+** (`omarchy-shell` / Quickshell)
-- **[Barad CLI](https://barad.io/#cli)** (`>= v0.8.45`, `barad` in `PATH`)
-  - Install from [barad.io/#cli](https://barad.io/#cli) (or build from source / download verified binaries at [barad-io/barad](https://github.com/barad-io/barad)).
-  - Sign in once with `barad login` (and keep up to date with `barad update`).
+- **[Barad CLI](https://github.com/barad-io/barad/releases/tag/v0.9.0)** (`>= v0.9.0`, `barad` in `PATH`)
+  - Download the pinned Linux `v0.9.0` binary, verify its SHA-256 digest before installing, and place it at `~/.local/bin/barad` (auto-selects `amd64` or `arm64`):
+    ```bash
+    (
+      set -euo pipefail
+      case "$(uname -m)" in
+        x86_64|amd64)  bin=barad-linux-amd64; sum=68228aa0648bcbd54a232ad7e45c5c5e580d288cd96d4d405119ae5e4d2414aa ;;
+        aarch64|arm64) bin=barad-linux-arm64; sum=739f375c711190624feabf4ff7fbbc0c707b58483211153eadb41e58d6a26011 ;;
+        *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+      esac
+      tmp=$(mktemp -d)
+      trap 'rm -rf "$tmp"' EXIT
+      curl -fsSL "https://github.com/barad-io/barad/releases/download/v0.9.0/$bin" -o "$tmp/barad"
+      printf '%s  %s\n' "$sum" "$tmp/barad" | sha256sum -c -
+      install -Dm755 "$tmp/barad" "$HOME/.local/bin/barad"
+    )
+    ```
+  - You can also verify GitHub build provenance with `gh attestation verify ~/.local/bin/barad --repo barad-io/barad --signer-workflow barad-io/barad/.github/workflows/release.yml`, or build from source with `go install github.com/barad-io/barad/cmd/barad@v0.9.0`.
+  - Sign in once with `barad login`. Future updates can be installed via `barad update` (which verifies Ed25519-signed release checksums).
 - Native Omarchy notifications (`omarchy-notification-send`), preinstalled on Omarchy.
 
 Runs entirely in user space — no elevated privileges required.

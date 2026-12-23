@@ -429,7 +429,7 @@ Panel {
             Text {
               width: parent.width
               textFormat: Text.PlainText
-              text: "Follow the install guide at barad.io/#cli, sign in with barad login, then click Refresh."
+              text: "Follow the verified install steps in the plugin README, sign in with barad login, then click Refresh."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Commons.Style.font.bodySmall
@@ -440,10 +440,10 @@ Panel {
               spacing: Commons.Style.space(8)
 
               ChipButton {
-                label: "Install Barad CLI"
+                label: "Install Guide"
                 trailingIcon: "󰏌"
                 onClicked: {
-                  Qt.openUrlExternally(svc.cliDocsUrl)
+                  Qt.openUrlExternally(svc.installGuideUrl)
                   root.close()
                 }
               }
