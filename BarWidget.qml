@@ -426,43 +426,25 @@ Panel {
               wrapMode: Text.WordWrap
             }
 
-            BorderSurface {
+            Text {
               width: parent.width
-              implicitHeight: installCmdText.implicitHeight + Commons.Style.space(16)
-              color: Qt.alpha(root.foreground, 0.05)
-              borderSpec: Commons.Border.flat(Qt.alpha(root.foreground, 0.10), 1)
-              radius: Commons.Style.cornerRadius
-
-              Text {
-                id: installCmdText
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Commons.Style.space(8)
-                textFormat: Text.PlainText
-                text: svc.installCommand
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Commons.Style.font.caption
-                wrapMode: Text.WrapAnywhere
-              }
+              textFormat: Text.PlainText
+              text: "Download a Linux release binary from GitHub Releases, verify SHA256SUMS or build provenance (gh attestation verify), and install it to ~/.local/bin/barad — or build from source. Then run barad login and click Refresh."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Commons.Style.font.bodySmall
+              wrapMode: Text.WordWrap
             }
 
             Row {
               spacing: Commons.Style.space(8)
 
               ChipButton {
-                label: "Copy command"
-                leadingIcon: "󰆏"
-                leadingColor: root.accent
-                onClicked: svc.copyInstallCommand()
-              }
-
-              ChipButton {
                 label: "GitHub Releases"
-                trailingIcon: "󰏌"
+                leadingIcon: "󰏌"
+                leadingColor: root.accent
                 onClicked: {
-                  Qt.openUrlExternally("https://github.com/barad-io/barad/releases/latest")
+                  Qt.openUrlExternally(svc.releasesUrl)
                   root.close()
                 }
               }

@@ -35,14 +35,33 @@ Item {
   readonly property bool notifyOnComplete: Model.toBool(setting("notifyOnComplete", true), true)
   readonly property string configuredBinary: String(setting("baradBinary", "") || "").trim()
   readonly property string baradCmd: configuredBinary !== "" ? configuredBinary : "barad"
-  readonly property string installCommand: "curl -fsSL https://github.com/barad-io/barad/releases/latest/download/install.sh | sh"
+  readonly property string releasesUrl: "https://github.com/barad-io/barad/releases"
   readonly property string webBaseUrl: normalizeBaseUrl(setting("webBaseUrl", "https://app.barad.io"))
   readonly property bool busy: sessionsProc.running || controlProc.running
+
+  // Hard output budgets and wall-clock deadlines for background CLI commands so
+  // oversized responses or stalled processes cannot pressure shell memory or
+  // hold refresh/control operations open.
+  readonly property int sessionsMaxChars: 524288
+  readonly property int billingMaxChars: 65536
+  readonly property int stderrMaxChars: 16384
+  readonly property int sessionsTimeoutMs: 15000
+  readonly property int billingTimeoutMs: 15000
+  readonly property int controlTimeoutMs: 30000
 
   property var _prevStateById: null
   property double _lastBillingMs: 0
   property bool _sessionsExited: false
   property bool _pendingRefresh: false
+  property string _sessionsOutBuf: ""
+  property string _sessionsErrBuf: ""
+  property bool _sessionsOverflow: false
+  property bool _sessionsTimedOut: false
+  property string _billingOutBuf: ""
+  property bool _billingOverflow: false
+  property bool _billingTimedOut: false
+  property string _controlErrBuf: ""
+  property bool _controlTimedOut: false
 
   function setting(name, fallback) {
     const value = settings ? settings[name] : undefined
@@ -72,6 +91,12 @@ Item {
     if (actionStatus !== "") actionClearTimer.restart()
   }
 
+  function abortProcess(proc) {
+    if (!proc || !proc.running) return
+    try { proc.signal(9) } catch (e) {}
+    proc.running = false
+  }
+
   function refresh(forceBilling) {
     if (sessionsProc.running) {
       _pendingRefresh = true
@@ -79,9 +104,14 @@ Item {
     }
     _pendingRefresh = false
     _sessionsExited = false
+    _sessionsOutBuf = ""
+    _sessionsErrBuf = ""
+    _sessionsOverflow = false
+    _sessionsTimedOut = false
     refreshing = true
     sessionsProc.command = [baradCmd, "sessions", "list", "--with-projects", "--json"]
     sessionsProc.running = true
+    sessionsTimeoutTimer.restart()
 
     const now = Date.now()
     if (forceBilling === true || _lastBillingMs === 0 || (now - _lastBillingMs) > 300000) {
@@ -91,8 +121,12 @@ Item {
 
   function refreshBilling() {
     if (billingProc.running || !installed) return
+    _billingOutBuf = ""
+    _billingOverflow = false
+    _billingTimedOut = false
     billingProc.command = [baradCmd, "billing", "status", "--json"]
     billingProc.running = true
+    billingTimeoutTimer.restart()
   }
 
   function sessionAppId(kind, sessionId) {
@@ -142,11 +176,6 @@ Item {
     flashAction("Approve sign-in in your browser, then refresh")
   }
 
-  function copyInstallCommand() {
-    Quickshell.execDetached(["wl-copy", "--", installCommand])
-    flashAction("Copied install command — run it in a terminal, then refresh")
-  }
-
   function openWeb(session) {
     const url = (session && session.id)
       ? (webBaseUrl + "/?session=" + encodeURIComponent(session.id))
@@ -154,25 +183,28 @@ Item {
     Qt.openUrlExternally(url)
   }
 
-  function wakeSession(session) {
-    if (!session || !session.id || controlProc.running) return
-    flashAction("Waking " + session.title + "…")
-    controlProc.command = [baradCmd, "sessions", "wake", session.id]
+  function runControl(argv, statusMsg) {
+    if (controlProc.running) return
+    _controlErrBuf = ""
+    _controlTimedOut = false
+    flashAction(statusMsg)
+    controlProc.command = argv
     controlProc.running = true
+    controlTimeoutTimer.restart()
+  }
+
+  function wakeSession(session) {
+    if (!session || !session.id) return
+    runControl([baradCmd, "sessions", "wake", session.id], "Waking " + session.title + "…")
   }
 
   function stopSession(session) {
-    if (!session || !session.id || controlProc.running) return
-    flashAction("Stopping " + session.title + "…")
-    controlProc.command = [baradCmd, "sessions", "stop", session.id]
-    controlProc.running = true
+    if (!session || !session.id) return
+    runControl([baradCmd, "sessions", "stop", session.id], "Stopping " + session.title + "…")
   }
 
   function markAllRead() {
-    if (controlProc.running) return
-    flashAction("Marking all sessions read…")
-    controlProc.command = [baradCmd, "sessions", "read", "--all"]
-    controlProc.running = true
+    runControl([baradCmd, "sessions", "read", "--all"], "Marking all sessions read…")
   }
 
   function sendNotification(alert) {
@@ -209,6 +241,16 @@ Item {
     _sessionsExited = true
     refreshing = false
     loaded = true
+    if (_sessionsTimedOut) {
+      _pendingRefresh = false
+      lastError = "barad timed out after " + Math.round(sessionsTimeoutMs / 1000) + "s"
+      return
+    }
+    if (_sessionsOverflow) {
+      _pendingRefresh = false
+      lastError = "barad response exceeded output limit"
+      return
+    }
     const errText = String(stderrText || "").trim()
     const outText = String(stdoutText || "").trim()
 
@@ -267,28 +309,119 @@ Item {
 
   Process {
     id: sessionsProc
-    stdout: StdioCollector { id: sessionsOut; waitForEnd: true }
-    stderr: StdioCollector { id: sessionsErr; waitForEnd: true }
+    stdout: SplitParser {
+      splitMarker: ""
+      onRead: function(chunk) {
+        if (root._sessionsOverflow || root._sessionsTimedOut) return
+        const s = String(chunk || "")
+        if (root._sessionsOutBuf.length + s.length > root.sessionsMaxChars) {
+          root._sessionsOverflow = true
+          root._sessionsOutBuf = ""
+          root.abortProcess(sessionsProc)
+          return
+        }
+        root._sessionsOutBuf += s
+      }
+    }
+    stderr: SplitParser {
+      splitMarker: ""
+      onRead: function(chunk) {
+        const rem = root.stderrMaxChars - root._sessionsErrBuf.length
+        if (rem <= 0) return
+        const s = String(chunk || "")
+        root._sessionsErrBuf += (s.length > rem ? s.slice(0, rem) : s)
+      }
+    }
     onExited: function(exitCode) {
-      root.handleSessionsFinished(exitCode, sessionsOut.text, sessionsErr.text)
+      sessionsTimeoutTimer.stop()
+      const outText = root._sessionsOutBuf
+      const errText = root._sessionsErrBuf
+      root._sessionsOutBuf = ""
+      root._sessionsErrBuf = ""
+      root.handleSessionsFinished(exitCode, outText, errText)
     }
     onRunningChanged: {
-      if (!running && !root._sessionsExited && root.refreshing) {
-        root.markNotInstalled()
+      if (!running) {
+        sessionsTimeoutTimer.stop()
+        if (!root._sessionsExited && root.refreshing) {
+          root._sessionsOutBuf = ""
+          root._sessionsErrBuf = ""
+          if (root._sessionsTimedOut) {
+            root._sessionsExited = true
+            root.refreshing = false
+            root.loaded = true
+            root._pendingRefresh = false
+            root.lastError = "barad timed out after " + Math.round(root.sessionsTimeoutMs / 1000) + "s"
+          } else if (root._sessionsOverflow) {
+            root._sessionsExited = true
+            root.refreshing = false
+            root.loaded = true
+            root._pendingRefresh = false
+            root.lastError = "barad response exceeded output limit"
+          } else {
+            root.markNotInstalled()
+          }
+        }
       }
+    }
+  }
+
+  Timer {
+    id: sessionsTimeoutTimer
+    interval: root.sessionsTimeoutMs
+    repeat: false
+    onTriggered: {
+      if (!sessionsProc.running) return
+      root._sessionsTimedOut = true
+      root._sessionsOutBuf = ""
+      root.abortProcess(sessionsProc)
     }
   }
 
   Process {
     id: billingProc
-    stdout: StdioCollector { id: billingOut; waitForEnd: true }
+    stdout: SplitParser {
+      splitMarker: ""
+      onRead: function(chunk) {
+        if (root._billingOverflow || root._billingTimedOut) return
+        const s = String(chunk || "")
+        if (root._billingOutBuf.length + s.length > root.billingMaxChars) {
+          root._billingOverflow = true
+          root._billingOutBuf = ""
+          root.abortProcess(billingProc)
+          return
+        }
+        root._billingOutBuf += s
+      }
+    }
     onExited: function(exitCode) {
-      if (exitCode !== 0) return
-      const parsed = Model.parseBillingPayload(billingOut.text)
+      billingTimeoutTimer.stop()
+      const outText = root._billingOutBuf
+      root._billingOutBuf = ""
+      if (exitCode !== 0 || root._billingOverflow || root._billingTimedOut) return
+      const parsed = Model.parseBillingPayload(outText)
       if (parsed.ok) {
         root.creditsText = parsed.creditsText
         root._lastBillingMs = Date.now()
       }
+    }
+    onRunningChanged: {
+      if (!running) {
+        billingTimeoutTimer.stop()
+        root._billingOutBuf = ""
+      }
+    }
+  }
+
+  Timer {
+    id: billingTimeoutTimer
+    interval: root.billingTimeoutMs
+    repeat: false
+    onTriggered: {
+      if (!billingProc.running) return
+      root._billingTimedOut = true
+      root._billingOutBuf = ""
+      root.abortProcess(billingProc)
     }
   }
 
@@ -304,16 +437,50 @@ Item {
 
   Process {
     id: controlProc
-    stderr: StdioCollector { id: controlErr; waitForEnd: true }
+    stderr: SplitParser {
+      splitMarker: ""
+      onRead: function(chunk) {
+        const rem = root.stderrMaxChars - root._controlErrBuf.length
+        if (rem <= 0) return
+        const s = String(chunk || "")
+        root._controlErrBuf += (s.length > rem ? s.slice(0, rem) : s)
+      }
+    }
     onExited: function(exitCode) {
-      if (exitCode !== 0) {
-        root.lastError = root.firstLine(controlErr.text || ("command failed (" + exitCode + ")"))
+      controlTimeoutTimer.stop()
+      const errText = root._controlErrBuf
+      root._controlErrBuf = ""
+      if (root._controlTimedOut) {
+        root.lastError = "barad command timed out after " + Math.round(root.controlTimeoutMs / 1000) + "s"
+        root.actionStatus = ""
+      } else if (exitCode !== 0) {
+        root.lastError = root.firstLine(errText || ("command failed (" + exitCode + ")"))
         root.actionStatus = ""
       } else {
         root.lastError = ""
       }
       prefsFile.reload()
       root.refresh(false)
+    }
+    onRunningChanged: {
+      if (!running) {
+        controlTimeoutTimer.stop()
+        root._controlErrBuf = ""
+      }
+    }
+  }
+
+  Timer {
+    id: controlTimeoutTimer
+    interval: root.controlTimeoutMs
+    repeat: false
+    onTriggered: {
+      if (!controlProc.running) return
+      root._controlTimedOut = true
+      root._controlErrBuf = ""
+      root.abortProcess(controlProc)
+      root.lastError = "barad command timed out after " + Math.round(root.controlTimeoutMs / 1000) + "s"
+      root.actionStatus = ""
     }
   }
 
